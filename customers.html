@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Customer Dashboard — AquaBill</title>
+  <style>
+    :root {
+      --bg: #f6fbff;
+      --card: #ffffff;
+      --accent: #0ea5a9;
+      --accent-dark: #0369a1;
+      --muted: #6b7280;
+      --radius: 12px;
+      --shadow: 0 6px 18px rgba(11,22,39,0.06);
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(180deg, var(--bg) 0%, #eef7fb 100%);
+      color: #07203a;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(90deg, var(--accent) 0%, var(--accent-dark) 100%);
+      color: white;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: var(--shadow);
+    }
+
+    .brand { font-weight: 700; font-size: 1.25rem; }
+    .header-right { display: flex; gap: 12px; align-items: center; }
+    .user-info { font-size: 0.95rem; opacity: 0.95; }
+    .logout-btn { background: #fff; color: var(--accent-dark); border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .logout-btn { transition: filter 0.2s; }
+    .logout-btn:hover { filter: brightness(0.92); }
+
+    main.container { max-width: 1100px; margin: 20px auto; width: calc(100% - 40px); flex: 1; }
+
+    .grid { display: grid; grid-template-columns: 1fr 320px; gap: 24px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat { background: var(--card); padding: 18px; border-radius: var(--radius); box-shadow: var(--shadow); text-align: center; }
+    .stat .num { font-size: 1.8rem; font-weight: 700; color: var(--accent-dark); margin-bottom: 6px; }
+    .stat .label { color: var(--muted); font-size: 0.9rem; }
+
+    .panel { background: var(--card); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 20px; transition: box-shadow 0.2s; }
+    .panel:hover { box-shadow: 0 8px 25px rgba(11,22,39,0.08); }
+
+
+    h2 { margin: 0 0 16px 0; font-size: 1.15rem; color: var(--accent-dark); font-weight: 600; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    thead { background: #f0fbfd; }
+    th { padding: 12px 10px; color: var(--accent-dark); font-weight: 600; text-align: left; border-bottom: 2px solid #dde8f0; }
+    td { padding: 12px 10px; border-bottom: 1px solid #eef3f6; vertical-align: middle; }
+    tr:hover { background: #fbfeff; }
+
+    .status { padding: 6px 10px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; display: inline-block; }
+    .status.paid { background: #d1fae5; color: #065f46; }
+    .status.pending { background: #fff6dc; color: #92400e; }
+
+    .btn { background: var(--accent); color: #fff; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: all 0.2s; }
+    .btn:hover { filter: brightness(0.95); transform: translateY(-1px); }
+    .btn.ghost { background: transparent; color: var(--accent-dark); border: 1px solid #cde4eb; }
+    .btn .icon { font-size: 1.1em; }
+    .btn.ghost:hover { background: #f0f8fa; border-color: #b8d8e2; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.45); display: flex; align-items: center; justify-content: center; z-index: 1200; opacity: 0; transition: opacity 0.2s ease-in-out; }
+    .modal-backdrop.visible { opacity: 1; }
+    .modal { width: 100%; max-width: 420px; background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 10px 40px rgba(2, 6, 23, 0.18); transform: translateY(10px); transition: transform 0.25s ease-out; }
+    .modal-backdrop.visible .modal { transform: translateY(0); }
+    .modal h3 { margin-top: 0; color: var(--accent-dark); }
+    .modal-close { float: right; background: none; border: none; font-size: 20px; cursor: pointer; color: var(--muted); }
+    .modal-close:hover { color: var(--accent-dark); }
+
+    .pay-method { display: block; width: 100%; padding: 10px; margin: 8px 0; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; }
+    .pay-method.mpesa { background: var(--accent); color: #fff; }
+    .pay-method.airtel { background: #e11d48; color: #fff; }
+    .pay-method.card { background: var(--accent-dark); color: #fff; }
+    .pay-method.cash { background: #f59e42; color: #fff; }
+    .pay-method { transition: filter 0.2s; }
+    .pay-method:hover { filter: brightness(0.92); }
+
+    .profile-list { list-style: none; padding: 0; margin: 0; }
+    .profile-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 4px; border-bottom: 1px solid #f0f3f6; }
+    .profile-item:last-child { border-bottom: none; }
+    .profile-label { font-weight: 500; color: var(--muted); font-size: 0.9rem; }
+    .profile-value { font-weight: 600; color: #07203a; text-align: right; font-size: 0.95rem; }
+    .h2-icon {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        margin-right: 8px;
+        vertical-align: -0.15em;
+        background-color: currentColor;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+    }
+    footer { text-align: center; padding: 14px 0; color: var(--muted); border-top: 1px solid #e0e8f0; }
+
+    /* New Profile Design */
+    .profile-header { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+    .avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--accent-dark); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 600; }
+    .profile-name { font-size: 1.4rem; font-weight: 700; margin: 0; color: #07203a; }
+    .profile-email { font-size: 0.95rem; margin: 4px 0 0 0; color: var(--muted); }
+    .profile-details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; border-top: 1px solid #f0f3f6; padding-top: 18px; }
+    .detail-item { display: flex; align-items: center; gap: 12px; background: #f9fafb; padding: 12px; border-radius: 10px; }
+    .detail-icon { color: var(--accent); }
+    .detail-label { font-size: 0.85rem; color: var(--muted); font-weight: 500; margin-bottom: 2px; display: block; }
+    .detail-value { font-size: 0.95rem; font-weight: 600; color: #07203a; }
+
+    /* Remove old profile styles */
+    .profile-list, .profile-item, .profile-label, .profile-value, .h2-icon {
+        display: none;
+    }
+    .panel h2 {
+        display: none; /* Hide the old h2 title */
+    }
+    .modal-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .modal-form-grid .full-width { grid-column: 1 / -1; }
+    .form-group label { display:block; margin-bottom:6px; font-weight:600; color:var(--muted); }
+    .form-group input, .form-group select { width:100%; padding:8px; border-radius:8px; border:1px solid #e6eef5; }
+
+    /* Receipt Styles */
+    #receiptContent { border: 1px solid #eee; padding: 20px; font-family: 'Courier New', Courier, monospace; }
+    #receiptContent h4 { margin: 0 0 20px 0; text-align: center; }
+    #receiptContent p { margin: 4px 0; }
+    #receiptContent .receipt-footer { margin-top: 20px; text-align: center; font-size: 0.8em; color: #777; }
+
+
+    @media (max-width: 900px) { 
+      .grid, .stats { grid-template-columns: 1fr; } 
+      .profile { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="brand">AquaBill</div>
+    <div class="header-right">
+      <div class="user-info">Signed in as <strong id="userEmail">user@domain</strong></div>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+      <div class="panel profile-panel">
+          <div class="profile-header">
+              <div class="avatar" id="avatar">JD</div>
+              <div>
+                  <h2 class="profile-name" id="custName">Jane Doe</h2>
+                  <p class="profile-email" id="custEmail">jane@example.com</p>
+              </div>
+          </div>
+          <div class="profile-details-grid">
+              <div class="detail-item">
+                  <div class="detail-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></div>
+                  <div>
+                      <span class="detail-label">Meter No.</span>
+                      <span class="detail-value" id="custMeter">MTR-1001</span>
+                  </div>
+              </div>
+              <div class="detail-item">
+                  <div class="detail-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></div>
+                  <div>
+                      <span class="detail-label">Address</span>
+                      <span class="detail-value" id="custAddress">123 River Road, City</span>
+                  </div>
+              </div>
+          </div>
+      </div>
+      <div class="panel" style="margin-top: -10px;">
+          <div class="stats" style="margin-top: -10px;">
+              <div class="stat"><div class="num" id="statUsage">-- m³</div><div class="label">This Month Usage</div></div>
+              <div class="stat"><div class="num" id="statOutstanding">Ksh --</div><div class="label">Outstanding Bill</div></div>
+              <div class="stat"><div class="num" id="statNextDue">--</div><div class="label">Next Due Date</div></div>
+          </div>
+          <h2 style="margin-top: 24px; border-top: 1px solid #eef3f6; padding-top: 18px; display: block;">Billing History</h2>
+          <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+            <button class="btn" onclick="openNewBillModal()"><span class="icon">+</span> New Bill</button>
+          </div>
+          <div style="overflow-x: auto; margin-top: 12px;">
+              <table aria-label="Usage and Bills">
+                  <thead>
+                      <tr>
+                          <th>Month</th>
+                          <th>Consumption (m³)</th>
+                          <th>Reading Date</th>
+                          <th>Amount</th>
+                          <th>Status</th>
+                          <th>Action</th>
+                      </tr>
+                  </thead>
+                  <tbody id="usageBillTable">
+                      <!-- Rows will be rendered here by JavaScript -->
+                  </tbody>
+              </table>
+          </div>
+      </div>
+      <div class="panel reports-panel">
+        <h2 style="display: block;">Reports</h2>
+        <p style="color: var(--muted); margin-top: -12px; margin-bottom: 16px;">Access detailed reports on your consumption history.</p>
+        <div style="text-align: left;">
+            <a href="customer_reports.php" class="btn">View Consumption Report</a>
+        </div>
+      </div>
+  </main>
+
+  <footer>© <span id="year"></span> AquaBill Customer Portal</footer>
+
+  <!-- Modals will be injected here by JavaScript -->
+  <div id="modals-container"></div>
+
+  <script>
+    // Initialize
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Populate profile from session/local storage
+    const userEmail = sessionStorage.getItem('loggedInEmail') || 'jane.doe@example.com';
+    document.getElementById('userEmail').textContent = userEmail;
+    document.getElementById('custEmail').textContent = userEmail;
+
+    // This part would be replaced by server data in a real app
+    const raw = localStorage.getItem('aquaUsers');
+    const users = raw ? JSON.parse(raw) : [];
+    const me = users.find(u => u.email === userEmail) || {};
+    const fullName = me.fullname || 'Jane Doe';
+    document.getElementById('custName').textContent = fullName;
+    document.getElementById('custAddress').textContent = me.address || '123 River Road, City';
+    document.getElementById('custMeter').textContent = me.meter || 'MTR-1001'; 
+
+    // Set avatar initials
+    const avatar = document.getElementById('avatar');
+    const initials = fullName.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+    if (avatar) {
+        avatar.textContent = initials || '??';
+    }
+
+    // Editable meter readings: render table from localStorage and allow editing
+    const STORAGE_KEY = 'aquaUsageBills';
+
+    function getDemoData() {
+      return [
+        { month: 'September', consumption: 14, from_reading: 100, to_reading: 114, reading_date: '2025-09-30', amount: 22.5, status: 'Paid' },
+        { month: 'October', consumption: 16, from_reading: 114, to_reading: 130, reading_date: '2025-10-31', amount: 25.1, status: 'Pending' }
+      ];
+    }
+
+    function loadData() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        const demo = getDemoData();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(demo));
+        return demo;
+      }
+      try {
+        return JSON.parse(raw);
+      } catch (e) {
+        return getDemoData();
+      }
+    }
+
+    function saveData(arr) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+    }
+
+    function updateStats() {
+        const data = clientData;
+        let outstanding = 0;
+        const currentMonthName = new Date().toLocaleString('default', { month: 'long' });
+        let thisMonthUsage = data.find(d => d.month === currentMonthName)?.consumption || '--';
+
+        data.filter(d => d.status === 'Pending').forEach(d => outstanding += d.amount);
+
+        // New "Next Due Date" logic: 1 month after the most recent bill's reading date
+        let nextDue = '--';
+        if (data.length > 0) {
+            const latestBill = data.sort((a, b) => new Date(b.reading_date) - new Date(a.reading_date))[0];
+            if (latestBill && latestBill.reading_date) {
+                const nextDueDate = new Date(latestBill.reading_date);
+                nextDueDate.setMonth(nextDueDate.getMonth() + 1);
+                nextDue = nextDueDate.toISOString().split('T')[0];
+            }
+        }
+        document.getElementById('statUsage').textContent = `${thisMonthUsage} m³`;
+        document.getElementById('statOutstanding').textContent = `Ksh ${outstanding.toFixed(2)}`;
+        document.getElementById('statNextDue').textContent = nextDue;
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('usageBillTable');
+      tbody.innerHTML = '';
+      const data = clientData;
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px; color: var(--muted);">No billing history found.</td></tr>';
+        updateStats();
+        return;
+      }
+      data.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(row.month)}</td>
+          <td>${escapeHtml(row.consumption)}</td>
+          <td>${escapeHtml(row.reading_date)}</td>
+          <td>Ksh ${Number(row.amount).toFixed(2)}</td>
+          <td>${row.status === 'Paid' ? '<span class="status paid">Paid</span>' : '<span class="status pending">Pending</span>'}</td>
+          <td>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn ghost" onclick="openEditModal(this, ${idx})">
+                <span class="icon">✎</span> Edit
+              </button>
+              ${row.status === 'Paid' 
+                ? `<button class="btn ghost" onclick="openReceiptModal(${idx})">📄 View Receipt</button>`
+                : `<button class="btn" onclick="openPayModal(this)">Pay Now</button>` }
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      updateStats();
+    }
+
+    function escapeHtml(text) {
+      if (text === null || text === undefined) return '';
+      return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // --- Modal Functions ---
+    let currentPayRow = null;
+    let currentEditIndex = null;
+
+    function openPayModal(btn) {
+      currentPayRow = btn.closest('tr');
+      const month = currentPayRow.cells[0].textContent;
+      const amount = currentPayRow.cells[3].textContent;
+      const modalContainer = document.getElementById('modals-container');
+      modalContainer.innerHTML = `
+        <div id="paymentModal" class="modal-backdrop">
+          <div class="modal" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+            <button class="modal-close" onclick="closePayModal()">&times;</button>
+            <h3 id="payTitle">Pay Bill</h3>
+            <p id="payInfo">Pay ${amount} for ${month}?</p>
+            <div id="payOptions">
+                <button class="pay-method mpesa" onclick="handlePayment('M-Pesa')">Pay with M-Pesa</button>
+                <button class="pay-method airtel" onclick="handlePayment('Airtel Money')">Pay with Airtel Money</button>
+                <button class="pay-method card" onclick="handlePayment('Card')">Pay with Card</button>
+                <button class="pay-method cash" onclick="handlePayment('Cash')">Pay with Cash</button>
+            </div>
+          </div>
+        </div>
+      `;
+      const modalBackdrop = document.getElementById('paymentModal');
+      setTimeout(() => modalBackdrop.classList.add('visible'), 10);
+      modalBackdrop.addEventListener('click', function(e) {
+        if (e.target === this) {
+          closePayModal();
+        }
+      });
+    }
+
+    function closePayModal() {
+      document.getElementById('modals-container').innerHTML = '';
+      currentPayRow = null;
+    }
+
+    function handlePayment(method) {
+      if (!currentPayRow) return closePayModal();
+      const amount = currentPayRow.cells[3].textContent;
+      const month = currentPayRow.cells[0].textContent;
+      closePayModal();
+
+      const data = clientData;
+      const rowData = data.find(d => d.month === month);
+      if (rowData) rowData.status = 'Paid';
+      saveData(data);
+      renderTable(); // Re-render to update the row
+      alert(`Payment of ${amount} for ${month} completed via ${method}. Thank you!`);
+    }
+
+    function openEditModal(btn, index) {
+      const data = clientData;
+      const row = data[index];
+      currentEditIndex = index;
+      const modalContainer = document.getElementById('modals-container');
+      modalContainer.innerHTML = `
+        <div id="editModal" class="modal-backdrop">
+          <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+            <button class="modal-close" onclick="closeEditModal()">&times;</button>
+            <h3 id="editTitle">Edit Bill for ${escapeHtml(row.month)}</h3>
+            <div style="margin-top:8px; text-align: left;">
+              <label style="display:block; margin-bottom:6px; font-weight:600; color:var(--muted);">Consumption (m³)</label>
+              <input id="editConsumption" type="number" step="0.1" value="${escapeHtml(row.consumption)}" style="width:100%; padding:8px; border-radius:8px; border:1px solid #e6eef5; margin-bottom:8px;" />
+              <label style="display:block; margin-bottom:6px; font-weight:600; color:var(--muted);">Reading Date</label>
+              <input id="editReadingDate" type="date" value="${escapeHtml(row.reading_date)}" style="width:100%; padding:8px; border-radius:8px; border:1px solid #e6eef5; margin-bottom:8px;" />
+              <label style="display:block; margin-bottom:6px; font-weight:600; color:var(--muted);">Amount (Ksh)</label>
+              <input id="editAmount" type="number" step="0.01" value="${Number(row.amount).toFixed(2)}" style="width:100%; padding:8px; border-radius:8px; border:1px solid #e6eef5; margin-bottom:8px;" />
+              <label style="display:block; margin-bottom:6px; font-weight:600; color:var(--muted);">Status</label>
+              <select id="editStatus" style="width:100%; padding:8px; border-radius:8px; border:1px solid #e6eef5; margin-bottom:12px;">
+                <option ${row.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                <option ${row.status === 'Paid' ? 'selected' : ''}>Paid</option>
+              </select>
+              <div style="display:flex; gap:8px; justify-content:flex-end;">
+                <button class="btn ghost" onclick="closeEditModal()">Cancel</button>
+                <button class="btn" onclick="saveEdit()">Save</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      const modalBackdrop = document.getElementById('editModal');
+      setTimeout(() => modalBackdrop.classList.add('visible'), 10);
+      modalBackdrop.addEventListener('click', function(e) {
+        if (e.target === this) {
+          closeEditModal();
+        }
+      });
+    }
+
+    function closeEditModal() {
+      document.getElementById('modals-container').innerHTML = '';
+      currentEditIndex = null;
+    }
+
+    function saveEdit() {
+      const data = clientData;
+      if (currentEditIndex === null) return closeEditModal();
+      const consumption = parseFloat(document.getElementById('editConsumption').value) || 0;
+      const reading_date = document.getElementById('editReadingDate').value.trim();
+      const amount = parseFloat(document.getElementById('editAmount').value) || 0;
+      const status = document.getElementById('editStatus').value;
+      data[currentEditIndex] = { ...data[currentEditIndex], consumption, reading_date, amount, status };
+      saveData(data);
+      renderTable();
+      closeEditModal();
+    }
+
+    // --- Receipt Modal ---
+    function openReceiptModal(index) {
+        const bill = clientData[index];
+        if (!bill) return;
+
+        const customerName = document.getElementById('custName').textContent;
+        const meterNumber = document.getElementById('custMeter').textContent;
+        const nextDueDate = document.getElementById('statNextDue').textContent;
+        const paymentDate = new Date().toLocaleDateString(); 
+        const transactionId = `TRX${Date.now().toString().slice(-6)}${index}`;
+
+        const modalContainer = document.getElementById('modals-container');
+        modalContainer.innerHTML = `
+        <div id="receiptModal" class="modal-backdrop">
+          <div class="modal" role="dialog" style="max-width: 480px;">
+            <button class="modal-close" onclick="closeReceiptModal()">&times;</button>
+            <h3>Payment Receipt</h3>
+            <div id="receiptContent" style="margin-top: 16px;">
+                <h4>*** OFFICIAL RECEIPT ***</h4>
+                <p><strong>AquaBill Inc.</strong></p>
+                <p>------------------------------------</p>
+                <p><strong>Customer:</strong> ${escapeHtml(customerName)}</p>
+                <p><strong>Meter No:</strong> ${escapeHtml(meterNumber)}</p>
+                <p><strong>Bill Month:</strong> ${escapeHtml(bill.month)}</p>
+                <p><strong>Amount Paid:</strong> Ksh ${Number(bill.amount).toFixed(2)}</p>
+                <p><strong>Payment Date:</strong> ${paymentDate}</p>
+                <p><strong>Transaction ID:</strong> ${transactionId}</p>
+                <p><strong>Next Bill Due:</strong> ${escapeHtml(nextDueDate)}</p>
+                <p>------------------------------------</p>
+                <div class="receipt-footer">Thank you for your payment!</div>
+            </div>
+            <div style="display:flex; gap:8px; justify-content:flex-end; margin-top: 16px;">
+                <button class="btn ghost" onclick="closeReceiptModal()">Close</button>
+                <button class="btn" onclick="printReceipt()">Print Receipt</button>
+            </div>
+          </div>
+        </div>
+      `;
+      const modalBackdrop = document.getElementById('receiptModal');
+      setTimeout(() => modalBackdrop.classList.add('visible'), 10);
+    }
+
+    function closeReceiptModal() {
+        document.getElementById('modals-container').innerHTML = '';
+    }
+
+    function printReceipt() {
+        const receiptContent = document.getElementById('receiptContent').innerHTML;
+        const printWindow = window.open('', '', 'height=600,width=800');
+        printWindow.document.write('<html><head><title>AquaBill Receipt</title>');
+        printWindow.document.write('<style>body { font-family: "Courier New", monospace; } h4, .receipt-footer { text-align: center; } p { margin: 5px 0; }</style>');
+        printWindow.document.write('</head><body>');
+        printWindow.document.write(receiptContent);
+        printWindow.document.write('</body></html>');
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.print();
+        printWindow.close();
+    }
+
+    // New Bill Modal
+    function getNextMonth(latestMonth) {
+        const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        if (!latestMonth) {
+            return months[new Date().getMonth()]; // Current month if no data
+        }
+        const lastIndex = months.indexOf(latestMonth);
+        return months[(lastIndex + 1) % 12];
+    }
+
+    function openNewBillModal() {
+        const data = clientData;
+        const lastEntry = data.length > 0 ? data[0] : null; // Assumes data is sorted descending
+        const nextMonth = getNextMonth(lastEntry?.month);
+        const fromReading = lastEntry?.to_reading || 0;
+
+        const modalContainer = document.getElementById('modals-container');
+        modalContainer.innerHTML = `
+        <div id="newBillModal" class="modal-backdrop">
+          <div class="modal" role="dialog" aria-modal="true" aria-labelledby="newBillTitle">
+            <button class="modal-close" onclick="closeNewBillModal()">&times;</button>
+            <h3 id="newBillTitle">Create New Bill</h3>
+            <div style="margin-top:8px; text-align: left;">
+              <div class="modal-form-grid">
+                <div class="form-group full-width">
+                  <label for="newMonth">Month</label>
+                  <input id="newMonth" type="text" value="${escapeHtml(nextMonth)}" />
+                </div>
+                <div class="form-group">
+                  <label for="newFromReading">From Reading</label>
+                  <input id="newFromReading" type="number" value="${escapeHtml(fromReading)}" placeholder="e.g., ${fromReading}" />
+                </div>
+                <div class="form-group">
+                  <label for="newToReading">To Reading</label>
+                  <input id="newToReading" type="number" step="0.1" placeholder="e.g., ${fromReading + 15}" oninput="updateCalculatedAmount()" />
+                </div>
+                <div class="form-group">
+                  <label for="newReadingDate">Reading Date</label>
+                  <input id="newReadingDate" type="date" value="${new Date().toISOString().split('T')[0]}" />
+                </div>
+                <div class="form-group full-width" style="margin-top: 8px; background: #f9fafb; padding: 10px; border-radius: 8px;">
+                  <label style="color: var(--muted); font-size: 0.85rem;">Calculated Amount</label>
+                  <div id="newCalculatedAmount" style="font-weight: 700; font-size: 1.2rem; color: var(--accent-dark);">Ksh 0.00</div>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; justify-content:flex-end; margin-top: 16px;">
+                <button class="btn ghost" onclick="closeNewBillModal()">Cancel</button>
+                <button class="btn" onclick="saveNewBill()">Save Bill</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      const modalBackdrop = document.getElementById('newBillModal');
+      setTimeout(() => modalBackdrop.classList.add('visible'), 10);
+      modalBackdrop.addEventListener('click', function(e) { if (e.target === this) closeNewBillModal(); });
+    }
+
+    function closeNewBillModal() {
+        document.getElementById('modals-container').innerHTML = '';
+    }
+
+    function updateCalculatedAmount() {
+        const RATE_PER_CUBIC_METER = 180;
+        const fromReading = parseFloat(document.getElementById('newFromReading').value) || 0;
+        const toReading = parseFloat(document.getElementById('newToReading').value) || 0;
+        const consumption = Math.max(0, toReading - fromReading);
+        const amount = consumption * RATE_PER_CUBIC_METER;
+        const amountDisplay = document.getElementById('newCalculatedAmount');
+        if (amountDisplay) amountDisplay.textContent = `Ksh ${amount.toFixed(2)}`;
+    }
+
+    function saveNewBill() {
+        const data = clientData;
+        const RATE_PER_CUBIC_METER = 180;
+        const from_reading = parseFloat(document.getElementById('newFromReading').value) || 0;
+        const to_reading = parseFloat(document.getElementById('newToReading').value) || 0;
+        const consumption = Math.max(0, to_reading - from_reading);
+        const newBill = {
+            month: document.getElementById('newMonth').value.trim(),
+            consumption: consumption,
+            from_reading: from_reading,
+            to_reading: to_reading,
+            reading_date: document.getElementById('newReadingDate').value.trim(),
+            amount: consumption * RATE_PER_CUBIC_METER,
+            status: 'Pending'
+        };
+        // Add to the beginning of the array to show the newest bill first.
+        data.unshift(newBill);
+        saveData(data);
+        renderTable();
+        closeNewBillModal();
+    }
+
+    // Initialize table on load
+    loadData();
+    renderTable(); // This will now use the pre-loaded clientData
+
+    function logout() {
+      // Redirect to the PHP file that handles session destruction
+      window.location.href = 'customers.php?action=logout';
+    }
+  </script>
+</body>
+</html>

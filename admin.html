@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard - AquaBill</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Segoe+UI:400,700&display=swap">
+  <style>
+    :root {
+      --bg: #f4f8fb;
+      --card: #ffffff;
+      --accent: #0ea5a9;
+      --accent-dark: #0369a1;
+      --muted: #6b7280;
+      --radius: 12px;
+      --shadow: 0 4px 16px rgba(0,0,0,0.08);
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #dc2626;
+    }
+    .dark-mode {
+      --bg: #071224;
+      --card: #071a2a;
+      --accent: #06b6d4;
+      --accent-dark: #0891b2;
+      --muted: #9fb3c6;
+      --shadow: 0 8px 28px rgba(3,6,23,0.6);
+      color: #dbeafe;
+    }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: var(--bg);
+      color: #07203a;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: var(--shadow);
+    }
+    .header-info { display: flex; gap: 16px; align-items: center; }
+    .admin-name { font-size: 0.9rem; opacity: 0.95; }
+    .logout-btn { background: #fff; color: var(--accent-dark); border: none; padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+    .logout-btn:hover { background: #e0f2f5; }
+    /* Sidebar styles removed */
+    main.dashboard-main { width: 100%; max-width: 1200px; margin: 0 auto; transition: none; }
+    .top-controls { display:flex; gap:12px; align-items:center; margin-bottom:14px; }
+    .search { flex:1; display:flex; align-items:center; gap:8px; }
+    .search input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid #e6eef2; background:transparent; }
+    .fab { position: fixed; right: 28px; bottom: 28px; width:56px; height:56px; border-radius:50%; background: linear-gradient(90deg,var(--accent),var(--accent-dark)); color:#fff; border:none; font-size:28px; box-shadow: 0 10px 30px rgba(3,37,65,0.12); cursor:pointer; display:flex; align-items:center; justify-content:center; z-index: 20; }
+    @media (max-width: 900px) {
+      /* Sidebar styles removed */
+      main.dashboard-main { margin-left: 0; }
+      .fab { right: 14px; bottom: 14px; }
+    }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--card); padding: 20px; border-radius: var(--radius); box-shadow: var(--shadow); text-align: center; }
+    .stat-number { font-size: 2.2rem; font-weight: 700; color: var(--accent-dark); margin: 8px 0; }
+    .stat-label { font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+    .stat-icon { font-size: 2rem; margin-bottom: 8px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid #e5e7eb; }
+    .tab-btn { background: none; border: none; padding: 12px 16px; font-size: 1rem; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; font-weight: 500; }
+    .tab-btn:hover { color: var(--accent-dark); }
+    .tab-btn.active { color: var(--accent-dark); border-bottom-color: var(--accent-dark); }
+    .tab-content { display: none; background: var(--card); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+    .tab-content.active { display: block; }
+    h2 { margin-bottom: 16px; font-size: 1.3rem; color: #07203a; }
+    h3 { margin-top: 20px; margin-bottom: 12px; font-size: 1.05rem; color: var(--accent-dark); }
+    .table-container { overflow-x: auto; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+    th { background: #f0f9fa; font-weight: 600; color: var(--accent-dark); }
+    tr:hover { background: #f9fafa; }
+    .actions button { background: var(--accent); border: none; color: white; padding: 6px 10px; border-radius: 6px; margin-right: 6px; cursor: pointer; font-size: 0.85rem; transition: opacity 0.2s; }
+    .actions button:hover { opacity: 0.85; }
+    .actions button.delete { background: var(--danger); }
+    .actions button.approve { background: var(--success); }
+    .actions button.pending { background: var(--warning); }
+    .status-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: 600; }
+    .status-active { background: #d1fae5; color: #065f46; }
+    .status-inactive { background: #fee2e2; color: #7f1d1d; }
+    .status-paid { background: #d1fae5; color: #065f46; }
+    .status-pending { background: #fef3c7; color: #92400e; }
+    .add-form { background: #f9fafa; padding: 16px; border-radius: 8px; margin-top: 16px; }
+    .add-form h3 { margin-top: 0; color: var(--accent-dark); }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .add-form input { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; }
+    .add-form input:focus { outline: none; border-color: var(--accent-dark); box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.1); }
+    .add-form button { background: var(--accent-dark); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: background 0.2s; }
+    .add-form button:hover { background: #025e8c; }
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+    .info-box { background: #f9fafa; padding: 12px; border-radius: 6px; border-left: 4px solid var(--accent); }
+    .info-box strong { color: var(--accent-dark); }
+    footer { text-align: center; padding: 16px; background: #fff; border-top: 1px solid #e5e7eb; font-size: 0.9rem; color: var(--muted); margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Admin Dashboard</h1>
+    <div class="header-info">
+      <div class="admin-name">Welcome, <strong id="adminName">Admin</strong></div>
+    </div>
+  </header>
+  <!-- Sidebar removed -->
+  <main class="dashboard-main">
+    <div class="top-controls">
+      <div class="search"><input id="globalSearch" placeholder="Search customers or meter..." oninput="filterCustomers()"></div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-number" id="totalCustomers">1</div>
+        <div class="stat-label">Total Customers</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">💧</div>
+        <div class="stat-number" id="totalUsage">16</div>
+        <div class="stat-label">Total Usage (m³)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">⏳</div>
+        <div class="stat-number" id="pendingAmount">Ksh 25.50</div>
+        <div class="stat-label">Pending Payments</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div class="stat-number" id="collectedAmount">Ksh 0.00</div>
+        <div class="stat-label">Collected (Ksh)</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab(event, 'customers')"> Customers</button>
+      <button class="tab-btn" onclick="switchTab(event, 'reports')"> Reports</button>
+      <button class="tab-btn" onclick="switchTab(event, 'settings')"> Settings</button>
+    </div>
+    <div id="customers" class="tab-content active">
+      <h2>Customer Management</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer Name</th>
+              <th>Meter No.</th>
+              <th>Phone</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="customerTable">
+            <tr>
+              <td>Jane Doe</td>
+              <td>MTR-1001</td>
+              <td>+123456789</td>
+              <td><span class="status-badge status-active">Active</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="add-form">
+        <h3> Add New Account</h3>
+        <form onsubmit="addCustomer(event)">
+            <div class="form-row">
+              <input type="text" id="newName" placeholder="Full Name" required style="grid-column: 1 / -1;">
+              <input type="text" id="newMeter" placeholder="Meter Number" required>
+              <input type="email" id="newEmail" placeholder="Email Address" required>
+              <input type="password" id="newPassword" placeholder="Set Password" required style="grid-column: 1 / -1;">
+              <textarea id="newAddress" placeholder="Address" rows="2" required style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; grid-column: 1 / -1;"></textarea>
+              <button type="submit">Add Customer</button>
+            </div>
+        </form>
+      </div>
+    </div>
+    <div id="reports" class="tab-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h2>Reports & Analytics</h2>
+        <button class="actions button" onclick="downloadReport()">Download PDF</button>
+      </div>
+      <div class="info-grid">
+        <div class="info-box">
+          <strong> Average Usage:</strong> <span id="avgUsage">16</span> m
+        </div>
+        <div class="info-box">
+          <strong> Revenue (Month):</strong> Ksh<span id="monthRevenue">0.00</span>
+        </div>
+        <div class="info-box">
+          <strong> Active Rate:</strong> <span id="activeRate">100</span>%
+        </div>
+        <div class="info-box">
+          <strong> Overdue:</strong> <span id="overdueCount">0</span> accounts
+        </div>
+      </div>
+      <h3>Usage Summary (Last 30 Days)</h3>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Meter No.</th>
+              <th>Customer</th>
+              <th>Consumption (m)</th>
+              <th>Billing Amount</th>
+              <th>Collection Status</th>
+            </tr>
+          </thead>
+          <tbody id="usageTable">
+            <tr>
+              <td>MTR-1001</td>
+              <td>Jane Doe</td>
+              <td>16</td>
+              <td>25.50</td>
+              <td><span class="status-badge status-pending">Pending</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 style="margin-top: 32px; border-top: 1px solid #e5e7eb; padding-top: 24px;">All Bills (Payment Log)</h3>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Meter No.</th>
+              <th>Amount</th>
+              <th>Month</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="paymentTable">
+            <tr>
+              <td>Jane Doe</td>
+              <td>MTR-1001</td>
+              <td>25.50</td>
+              <td>October 2025</td>
+              <td><span class="status-badge status-pending">Pending</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div id="settings" class="tab-content">
+      <h2>Settings</h2>
+      <div class="settings-grid">
+          <div class="add-form">
+              <h3>Your Profile</h3>
+              <form onsubmit="event.preventDefault(); alert('Profile updated!');">
+                  <div class="form-row">
+                      <label>Full Name</label>
+                      <input type="text" value="Admin User" required>
+                  </div>
+                  <div class="form-row" style="margin-top: 12px;">
+                      <label>Email Address</label>
+                      <input type="email" value="admin@aquabill.com" required>
+                  </div>
+                  <button type="submit" style="margin-top: 16px;">Update Profile</button>
+              </form>
+          </div>
+          <div class="add-form">
+              <h3>Change Password</h3>
+              <form onsubmit="event.preventDefault(); alert('Password changed!');">
+                  <div class="form-row">
+                      <input type="password" placeholder="Current Password" required>
+                  </div>
+                  <div class="form-row" style="margin-top: 12px;">
+                      <input type="password" placeholder="New Password" required>
+                  </div>
+                  <div class="form-row" style="margin-top: 12px;">
+                      <input type="password" placeholder="Confirm New Password" required>
+                  </div>
+                  <button type="submit" style="margin-top: 16px;">Change Password</button>
+              </form>
+          </div>
+      </div>
+    </div>
+  </main>
+  <button class="fab" title="Add customer" onclick="document.getElementById('newName').focus(); document.getElementById('newName').scrollIntoView({behavior:'smooth', block:'center'});">+</button>
+  <footer> <span id="year"></span> AquaBill Admin Panel  Billing Management System</footer>
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    function logout() { alert('Logout!'); }
+    function switchTab(e, tabName) {
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(tabName).classList.add('active');
+      e.target.classList.add('active');
+    }
+    function filterCustomers() {
+      const q = document.getElementById('globalSearch').value.toLowerCase().trim();
+      document.querySelectorAll('#customerTable tr').forEach(tr => {
+        const txt = tr.textContent.toLowerCase();
+        tr.style.display = q ? (txt.indexOf(q) !== -1 ? '' : 'none') : '';
+      });
+    }
+    function addCustomer(event) { 
+      if(event) event.preventDefault();
+      alert('Add customer logic would go here!'); 
+      // In a real app, you would gather form data and process it.
+    }
+    function editCustomer(btn) { alert('Edit customer!'); }
+    function deleteCustomer(btn) { if (confirm('Delete?')) btn.closest('tr').remove(); }
+    function approvePayment(btn) { alert('Approve payment!'); }
+    function rejectPayment(btn) { alert('Reject payment!'); }
+    function saveSettings() { alert('Settings saved!'); }
+
+    function downloadReport() {
+        const { jsPDF } = window.jspdf;
+        const reportTab = document.getElementById('reports');
+        const reportDate = new Date().toISOString().split('T')[0];
+        const fileName = `AquaBill_Admin_Report_${reportDate}.pdf`;
+
+        // Temporarily make the tab visible for capture if it's not active
+        const wasActive = reportTab.classList.contains('active');
+        if (!wasActive) {
+            reportTab.style.display = 'block';
+        }
+
+        html2canvas(reportTab, { scale: 2, useCORS: true }).then(canvas => {
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+            
+            pdf.addImage(imgData, 'PNG', 10, 10, pdfWidth - 20, pdfHeight > 277 ? 277 : pdfHeight); // Limit height to one page
+            pdf.save(fileName);
+
+            // Hide the tab again if it wasn't active
+            if (!wasActive) reportTab.style.display = 'none';
+        });
+    }
+  </script>
+</body>
+</html>
